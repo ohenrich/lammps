@@ -126,13 +126,13 @@ cross-stacking *oxrna2/xstk* and coaxial stacking interaction
 well as the hydrogen-bonding interaction *oxrna2/hbond* between
 complementary pairs of nucleotides on opposite strands. Average sequence
 or sequence-dependent stacking and base-pairing strengths are supported
-:ref:`(Sulc) <Sulc32>`.
+:ref:`(Sulc1) <Sulc31>`.
 
 The exact functional form of the pair styles is rather complex.  The
 individual potentials consist of products of modulation factors, which
 themselves are constructed from a number of more basic potentials
 (Morse, Lennard-Jones, harmonic angle and distance) as well as quadratic
-smoothing and modulation terms.  We refer to :ref:`(Sulc1) <Sulc31>` and
+smoothing and modulation terms.  We refer to :ref:`(Sulc2) <Sulc32>` and
 the original oxDNA publications :ref:`(Ouldridge-DPhil)
 <Ouldridge-DPhil3>` and :ref:`(Ouldridge) <Ouldridge3>` for a detailed
 description of the oxRNA2 force field.
@@ -183,7 +183,7 @@ this implementation.  The article contains general information on the
 model, its implementation and performance as well as the structure of
 the data and input file. The preprint version of the article can be
 found `here <PDF/CG-DNA.pdf>`_.  Please cite also the relevant oxRNA2
-publications :ref:`(Sulc1) <Sulc31>` and :ref:`(Sulc) <Sulc32>`.
+publications :ref:`(Sulc2) <Sulc32>` and :ref:`(Sulc1) <Sulc31>`.
 
 ----------
 
@@ -331,11 +331,11 @@ Default of *half_charged_ends* is *no*.
 
 .. _Sulc31:
 
-**(Sulc1)** P. Sulc, F. Romano, T. E. Ouldridge, et al., J. Chem. Phys. 140, 235102 (2014).
+**(Sulc1)** P. Sulc, F. Romano, T.E. Ouldridge, L. Rovigatti, J.P.K. Doye, A.A. Louis, J. Chem. Phys. 137, 135101 (2012).
 
 .. _Sulc32:
 
-**(Sulc)** P. Sulc, F. Romano, T.E. Ouldridge, L. Rovigatti, J.P.K. Doye, A.A. Louis, J. Chem. Phys. 137, 135101 (2012).
+**(Sulc2)** P. Sulc, F. Romano, T. E. Ouldridge, et al., J. Chem. Phys. 140, 235102 (2014).
 
 .. _Ouldridge-DPhil3:
 

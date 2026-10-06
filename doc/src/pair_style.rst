@@ -349,6 +349,11 @@ accelerated styles exist.
 * :doc:`oxrna2/hbond <pair_oxrna2>` -
 * :doc:`oxrna2/stk <pair_oxrna2>` -
 * :doc:`oxrna2/xstk <pair_oxrna2>` -
+* :doc:`oxdrh2/excv <pair_oxdrh2>` -
+* :doc:`oxdrh2/hbond <pair_oxdrh2>` -
+* :doc:`oxdrh2/xstk <pair_oxdrh2>` -
+* :doc:`oxdrh2/coaxstk <pair_oxdrh2>` -
+* :doc:`oxdrh2/dh <pair_oxdrh2>` -
 * :doc:`pace <pair_pace>` - Atomic Cluster Expansion (ACE) machine-learning potential
 * :doc:`pace/extrapolation <pair_pace>` - Atomic Cluster Expansion (ACE) machine-learning potential with extrapolation grades
 * :doc:`pace/apip <pair_pace_apip>` - :doc:`adaptive-precision <Howto_apip>` version of ACE, used as precise potential
