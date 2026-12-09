@@ -4,7 +4,8 @@ REL_TOL_NVE=1e-8
 REL_TOL_NVT=0.005 # "bc -l" does not take scientific notation, unlike awk, so use decimal notation
 UNITS=lj
 
-LMPDIR=/Users/xwb17127/Work/code/lammps
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LMPDIR="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 SRCDIR=$LMPDIR/src
 BUILDDIR=$LMPDIR/build
 
