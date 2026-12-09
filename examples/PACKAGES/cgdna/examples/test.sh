@@ -4,10 +4,9 @@ REL_TOL_NVE=1e-8
 REL_TOL_NVT=0.005 # "bc -l" does not take scientific notation, unlike awk, so use decimal notation
 UNITS=lj
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LMPDIR="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
-SRCDIR=$LMPDIR/src
-BUILDDIR=$LMPDIR/build
+LMPDIR="$(cd ../../../.. && pwd)"
+SRCDIR="$LMPDIR/src"
+BUILDDIR="$LMPDIR/build"
 
 DAY=$(grep -e 'LAMMPS_VERSION' $SRCDIR/version.h | awk '{print $3}' | sed 's/"//g') 
 MONTH=$(grep -e 'LAMMPS_VERSION' $SRCDIR/version.h | awk '{print $4}' | sed 's/"//g') 
