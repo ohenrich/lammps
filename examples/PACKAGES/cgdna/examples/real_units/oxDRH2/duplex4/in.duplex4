@@ -1,0 +1,120 @@
+variable number	equal 1
+variable ofreq	equal 1000
+variable efreq	equal 1000
+variable T      equal 300.0
+variable rhos   equal 0.2
+variable nsteps equal 10000
+
+units real
+
+dimension 3
+
+newton on
+
+boundary  p p p
+
+atom_style hybrid bond ellipsoid oxdna
+atom_modify sort 0 8.518
+
+# Pair interactions require lists of neighbours to be calculated
+neighbor 17.036 bin
+neigh_modify every 1 delay 0 check yes
+
+read_data data.duplex4
+
+set atom * mass 315.75
+
+group all type 1 8
+
+# oxDNA2:oxRNA2 bond interactions
+bond_style hybrid oxdna2/fene oxrna2/fene
+bond_coeff 1 oxdna2/fene 11.92337812042065 2.1295 6.4430152
+bond_coeff 2 oxrna2/fene 11.92337812042065 2.1295 6.4430152
+special_bonds lj 0 1 1
+
+# oxDNA2:oxRNA2 pair interactions
+pair_style hybrid/overlay oxdna2/excv oxrna2/excv oxdrh2/excv oxdna2/stk oxrna2/stk oxdna2/hbond oxrna2/hbond oxdrh2/hbond oxdna2/xstk oxrna2/xstk oxdrh2/xstk oxdna2/coaxstk oxrna2/coaxstk oxdrh2/coaxstk oxdna2/dh oxrna2/dh oxdrh2/dh
+pair_coeff 1*4 1*4 oxdna2/excv 11.92337812042065 5.9626 5.74965 11.92337812042065 4.38677 4.259 11.92337812042065 2.81094 2.72576
+pair_coeff 5*8 5*8 oxrna2/excv 11.92337812042065 5.9626 5.74965 11.92337812042065 4.38677 4.259 11.92337812042065 2.81094 2.72576
+pair_coeff 1*4 5*8 oxdrh2/excv 11.92337812042065 5.9626 5.74965 11.92337812042065 4.38677 4.259 11.92337812042065 2.81094 2.72576
+pair_coeff 1*4 1*4 oxdna2/stk seqdep ${T} 8.06188895687999 0.005309214 0.70439070204273 3.4072 7.6662 2.72576 6.3885 1.3 0.0 0.8 0.9 0.0 0.95 0.9 0.0 0.95 2.0 0.65 2.0 0.65
+pair_coeff 5*8 5*8 oxrna2/stk seqdep ${T} 8.358538808609895 0.005504555796435 0.70439070204273 3.66274 7.92174 2.9813 6.64404 0.9 0.0 0.95 0.9 0.0 0.95 1.3 0.0 0.8 1.3 0.0 0.8 2.0 0.65 2.0 0.65
+pair_coeff 1 4 oxdna2/hbond   seqdep 6.36589157849259 0.93918760272364 3.4072 6.3885 2.89612 5.9626 1.5 0 0.7 1.5 0.0 0.7 1.5 0 0.7 0.46 3.141592654 0.7 4.0 1.570796327 0.45 4.0 1.570796327 0.45
+pair_coeff 2 3 oxdna2/hbond   seqdep 6.36589157849259 0.93918760272364 3.4072 6.3885 2.89612 5.9626 1.5 0 0.7 1.5 0.0 0.7 1.5 0 0.7 0.46 3.141592654 0.7 4.0 1.570796327 0.45 4.0 1.570796327 0.45
+pair_coeff 5 8 oxrna2/hbond   seqdep 5.18922026306120 0.93918760272364 3.4072 6.3885 2.89612 5.9626 1.5 0 0.7 1.5 0.0 0.7 1.5 0 0.7 0.46 3.141592654 0.7 4.0 1.570796327 0.45 4.0 1.570796327 0.45
+pair_coeff 6 7 oxrna2/hbond   seqdep 5.18922026306120 0.93918760272364 3.4072 6.3885 2.89612 5.9626 1.5 0 0.7 1.5 0.0 0.7 1.5 0 0.7 0.46 3.141592654 0.7 4.0 1.570796327 0.45 4.0 1.570796327 0.45
+pair_coeff 7 8 oxrna2/hbond   seqdep 5.18922026306120 0.93918760272364 3.4072 6.3885 2.89612 5.9626 1.5 0 0.7 1.5 0.0 0.7 1.5 0 0.7 0.46 3.141592654 0.7 4.0 1.570796327 0.45 4.0 1.570796327 0.45
+pair_coeff 1 8 oxdrh2/hbond   seqdep 8.94253359031549 0.93918760272364 3.4072 6.3885 2.89612 5.9626 1.5 0 0.7 1.5 0.0 0.7 1.5 0 0.7 0.46 3.141592654 0.7 4.0 1.570796327 0.45 4.0 1.570796327 0.45
+pair_coeff 2 7 oxdrh2/hbond   seqdep 8.94253359031549 0.93918760272364 3.4072 6.3885 2.89612 5.9626 1.5 0 0.7 1.5 0.0 0.7 1.5 0 0.7 0.46 3.141592654 0.7 4.0 1.570796327 0.45 4.0 1.570796327 0.45
+pair_coeff 3 6 oxdrh2/hbond   seqdep 8.94253359031549 0.93918760272364 3.4072 6.3885 2.89612 5.9626 1.5 0 0.7 1.5 0.0 0.7 1.5 0 0.7 0.46 3.141592654 0.7 4.0 1.570796327 0.45 4.0 1.570796327 0.45
+pair_coeff 4 5 oxdrh2/hbond   seqdep 8.94253359031549 0.93918760272364 3.4072 6.3885 2.89612 5.9626 1.5 0 0.7 1.5 0.0 0.7 1.5 0 0.7 0.46 3.141592654 0.7 4.0 1.570796327 0.45 4.0 1.570796327 0.45
+pair_coeff 1*4 1*4 oxdna2/xstk 3.9029021145006 4.89785 5.74965 4.21641 5.57929 2.25 0.791592654 0.58 1.7 1.0 0.68 1.7 1.0 0.68 1.5 0 0.65 1.7 0.875 0.68 1.7 0.875 0.68
+pair_coeff 5*8 5*8 oxrna2/xstk 4.926845552946290 4.259 5.1108 3.57756 4.94044 2.25 0.505 0.58 1.7 1.266 0.68 1.7 1.266 0.68 1.7 0.309 0.68 1.7 0.309 0.68
+pair_coeff 1*4 5*8 oxdrh2/xstk 3.6592320329749377 4.89785 5.74965 4.21641 5.57929 2.25 0.791592654 0.58 1.7 1.0 0.68 1.7 1.0 0.68 1.5 0 0.65 1.7 0.875 0.68 1.7 0.875 0.68
+pair_coeff 1*4 1*4 oxdna2/coaxstk 4.80673207785863 3.4072 5.1108 1.87396 4.94044 2.0 2.891592653589793 0.65 1.3 0 0.8 0.9 0 0.95 0.9 0 0.95 40.0 3.116592653589793
+pair_coeff 5*8 5*8 oxrna2/coaxstk 6.573224714000113 4.259 5.1108 3.57756 4.94044 2.0 2.592 0.65 1.3 0.151 0.8 0.9 0.685 0.95 0.9 0.685 0.95 2.0 -0.65 2.0 -0.65
+pair_coeff 1*4 5*8 oxdrh2/coaxstk 4.80673207785863 3.4072 5.1108 1.87396 4.94044 2.0 2.541592653589793 0.65 1.3 0 0.8 0.9 0 0.95 0.9 0 0.95 2.0 -0.65 2.0 -0.65
+pair_coeff 1*4 1*4 oxdna2/dh  ${T} ${rhos} 0.815 half_charged_ends no
+pair_coeff 5*8 5*8 oxrna2/dh  ${T} ${rhos} 1.02455 half_charged_ends no
+pair_coeff 1*4 5*8 oxdrh2/dh  ${T} ${rhos} 1.02455 half_charged_ends no
+
+# NVE ensemble
+fix 1 all nve/asphere
+#fix 2 all langevin ${T} ${T} 42.64 457145 angmom 10
+
+timestep 0.017055
+
+#comm_style tiled
+fix 3 all balance 1000 1.03 shift xyz 10 1.03
+comm_modify cutoff 32.4
+
+compute quat all property/atom quatw quati quatj quatk
+
+compute erot all erotate/asphere
+compute ekin all ke
+compute epot all pe
+variable erot equal c_erot
+variable ekin equal c_ekin
+variable edyn equal c_erot+c_ekin
+variable epot equal c_epot
+variable etot equal c_erot+c_ekin+c_epot
+
+compute ebond all bond
+compute eexcv_dna all pair oxdna2/excv
+compute eexcv_rna all pair oxrna2/excv
+compute estk_dna  all pair oxdna2/stk
+compute estk_rna  all pair oxrna2/stk
+compute ehbond_dna all pair oxdna2/hbond
+compute ehbond_rna all pair oxrna2/hbond
+compute ehbond_drh all pair oxdrh2/hbond
+compute exstk_dna all pair oxdna2/xstk
+compute exstk_rna all pair oxrna2/xstk
+compute exstk_drh all pair oxdrh2/xstk
+compute ecoaxstk_dna all pair oxdna2/coaxstk
+compute ecoaxstk_rna all pair oxrna2/coaxstk
+compute ecoaxstk_drh all pair oxdrh2/coaxstk
+compute edh_dna all pair oxdna2/dh
+compute edh_rna all pair oxrna2/dh
+compute edh_drh all pair oxdrh2/dh
+
+variable ebond equal c_ebond[1]+c_ebond[2]
+variable eexcv equal c_eexcv_dna+c_eexcv_rna
+variable estk equal c_estk_dna+c_estk_rna
+variable ehbond equal c_ehbond_dna+c_ehbond_rna+c_ehbond_drh
+variable exstk equal c_exstk_dna+c_exstk_rna+c_exstk_drh
+variable ecoaxstk equal c_ecoaxstk_dna+c_ecoaxstk_rna+c_ecoaxstk_drh
+variable edh equal c_edh_dna+c_edh_rna+c_edh_drh
+
+#variable ecoaxstk equal c_ecoaxstk
+#variable edh equal c_edh
+
+fix 5 all print ${efreq} "$(step)  ekin = ${ekin} |  erot = ${erot} | edyn = ${edyn} | ebond = ${ebond} | eexcv = ${eexcv} | estk = ${estk} | ehbond = ${ehbond} | exstk = ${exstk} | ecoaxstk = ${ecoaxstk} | edh = ${edh} | epot = ${epot} | etot = ${etot}" screen yes
+
+dump out all custom ${ofreq} out.${number}.lammpstrj id mol type x y z ix iy iz vx vy vz c_quat[1] c_quat[2] c_quat[3] c_quat[4] angmomx angmomy angmomz
+dump_modify out sort id
+dump_modify out format line "%d %d %d  %22.15le %22.15le %22.15le  %d %d %d  %22.15le %22.15le %22.15le  %22.15le %22.15le %22.15le %22.15le  %22.15le %22.15le %22.15le"
+
+run ${nsteps}
+
+#write_data last_config.${number}.* nocoeff
+#write_restart last_config.${number}.*

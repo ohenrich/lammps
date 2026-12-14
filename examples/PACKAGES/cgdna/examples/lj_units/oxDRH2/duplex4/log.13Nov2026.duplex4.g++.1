@@ -1,0 +1,306 @@
+LAMMPS (13 Nov 2026 - Development - patch_2Sep2026-1913-g6c99ddf7cd)
+OMP_NUM_THREADS environment is not set. Defaulting to 1 thread.
+  using 1 OpenMP thread(s) per MPI task
+variable number	equal 1
+variable ofreq	equal 1000
+variable efreq	equal 1000
+variable T      equal 0.1
+variable rhos   equal 0.2
+variable nsteps equal 10000
+
+units lj
+
+dimension 3
+
+newton on
+
+boundary  p p p
+
+atom_style hybrid bond ellipsoid oxdna
+WARNING: Atom style hybrid defines both, per-type and per-atom masses; both must be set, but only per-atom masses will be used (src/atom_vec_hybrid.cpp:134)
+atom_modify sort 0 1.0
+
+# Pair interactions require lists of neighbours to be calculated
+neighbor 2.0 bin
+neigh_modify every 1 delay 0 check yes
+
+read_data data.duplex4
+Reading data file ...
+  orthogonal box = (-20 -20 -20) to (20 20 20)
+  1 by 1 by 1 MPI processor grid
+  reading atoms ...
+  16 atoms
+  reading velocities ...
+  16 velocities
+  scanning bonds ...
+  1 = max bonds/atom
+  16 ellipsoids
+  orthogonal box = (-20 -20 -20) to (20 20 20)
+  1 by 1 by 1 MPI processor grid
+  reading bonds ...
+  12 bonds
+Finding 1-2 1-3 1-4 neighbors ...
+  special bond factors lj:    0        0        0       
+  special bond factors coul:  0        0        0       
+     2 = max # of 1-2 neighbors
+     2 = max # of 1-3 neighbors
+     3 = max # of 1-4 neighbors
+     5 = max # of special neighbors
+  special bonds CPU = 0.000 seconds
+  read_data CPU = 0.002 seconds
+
+set atom * mass 3.1575
+Setting atom values ...
+  16 settings made for mass
+
+group all type 1 8
+16 atoms in group all
+
+# oxDNA2:oxRNA2 bond interactions
+bond_style hybrid oxdna2/fene oxrna2/fene
+bond_coeff 1 oxdna2/fene 2.0 0.25 0.7564
+bond_coeff 2 oxrna2/fene 2.0 0.25 0.761070781051
+special_bonds lj 0 1 1
+Finding 1-2 1-3 1-4 neighbors ...
+  special bond factors lj:    0        1        1       
+  special bond factors coul:  0        0        0       
+     2 = max # of 1-2 neighbors
+     2 = max # of 1-3 neighbors
+     3 = max # of 1-4 neighbors
+     5 = max # of special neighbors
+  special bonds CPU = 0.000 seconds
+
+# oxDNA2:oxRNA2 pair interactions
+pair_style hybrid/overlay oxdna2/excv oxrna2/excv oxdrh2/excv oxdna2/stk oxrna2/stk oxdna2/hbond oxrna2/hbond oxdrh2/hbond oxdna2/xstk oxrna2/xstk oxdrh2/xstk oxdna2/coaxstk oxrna2/coaxstk oxdrh2/coaxstk oxdna2/dh oxrna2/dh oxdrh2/dh
+pair_coeff 1*4 1*4 oxdna2/excv 2.0 0.7 0.675 2.0 0.515 0.5 2.0 0.33 0.32
+pair_coeff 5*8 5*8 oxrna2/excv 2.0 0.7 0.675 2.0 0.515 0.5 2.0 0.33 0.32
+pair_coeff 1*4 5*8 oxdrh2/excv 2.0 0.7 0.675 2.0 0.515 0.5 2.0 0.33 0.32
+pair_coeff 1*4 1*4 oxdna2/stk seqdep ${T} 1.3523 2.6717 6.0 0.4 0.9 0.32 0.75 1.3 0 0.8 0.9 0 0.95 0.9 0 0.95 2.0 0.65 2.0 0.65
+pair_coeff 1*4 1*4 oxdna2/stk seqdep 0.1 1.3523 2.6717 6.0 0.4 0.9 0.32 0.75 1.3 0 0.8 0.9 0 0.95 0.9 0 0.95 2.0 0.65 2.0 0.65
+pair_coeff 5*8 5*8 oxrna2/stk seqdep ${T} 1.40206 2.77 6.0 0.43 0.93 0.35 0.78 0.9 0 0.95 0.9 0 0.95 1.3 0 0.8 1.3 0 0.8 2.0 0.65 2.0 0.65
+pair_coeff 5*8 5*8 oxrna2/stk seqdep 0.1 1.40206 2.77 6.0 0.43 0.93 0.35 0.78 0.9 0 0.95 0.9 0 0.95 1.3 0 0.8 1.3 0 0.8 2.0 0.65 2.0 0.65
+pair_coeff 1 4 oxdna2/hbond   seqdep 1.0678 8.0 0.4 0.75 0.34 0.7 1.5 0 0.7 1.5 0 0.7 1.5 0 0.7 0.46 3.141592653589793 0.7 4.0 1.5707963267948966 0.45 4.0 1.5707963267948966 0.45
+pair_coeff 2 3 oxdna2/hbond   seqdep 1.0678 8.0 0.4 0.75 0.34 0.7 1.5 0 0.7 1.5 0 0.7 1.5 0 0.7 0.46 3.141592653589793 0.7 4.0 1.5707963267948966 0.45 4.0 1.5707963267948966 0.45
+pair_coeff 5 8 oxrna2/hbond   seqdep 0.870439 8.0 0.4 0.75 0.34 0.7 1.5 0 0.7 1.5 0 0.7 1.5 0 0.7 0.46 3.141592653589793 0.7 4.0 1.5707963267948966 0.45 4.0 1.5707963267948966 0.45
+pair_coeff 6 7 oxrna2/hbond   seqdep 0.870439 8.0 0.4 0.75 0.34 0.7 1.5 0 0.7 1.5 0 0.7 1.5 0 0.7 0.46 3.141592653589793 0.7 4.0 1.5707963267948966 0.45 4.0 1.5707963267948966 0.45
+pair_coeff 7 8 oxrna2/hbond   seqdep 0.870439 8.0 0.4 0.75 0.34 0.7 1.5 0 0.7 1.5 0 0.7 1.5 0 0.7 0.46 3.141592653589793 0.7 4.0 1.5707963267948966 0.45 4.0 1.5707963267948966 0.45
+pair_coeff 1 8 oxdrh2/hbond   seqdep 1.5 8.0 0.4 0.75 0.34 0.7 1.5 0 0.7 1.5 0 0.7 1.5 0 0.7 0.46 3.141592653589793 0.7 4.0 1.5707963267948966 0.45 4.0 1.5707963267948966 0.45
+pair_coeff 2 7 oxdrh2/hbond   seqdep 1.5 8.0 0.4 0.75 0.34 0.7 1.5 0 0.7 1.5 0 0.7 1.5 0 0.7 0.46 3.141592653589793 0.7 4.0 1.5707963267948966 0.45 4.0 1.5707963267948966 0.45
+pair_coeff 3 6 oxdrh2/hbond   seqdep 1.5 8.0 0.4 0.75 0.34 0.7 1.5 0 0.7 1.5 0 0.7 1.5 0 0.7 0.46 3.141592653589793 0.7 4.0 1.5707963267948966 0.45 4.0 1.5707963267948966 0.45
+pair_coeff 4 5 oxdrh2/hbond   seqdep 1.5 8.0 0.4 0.75 0.34 0.7 1.5 0 0.7 1.5 0 0.7 1.5 0 0.7 0.46 3.141592653589793 0.7 4.0 1.5707963267948966 0.45 4.0 1.5707963267948966 0.45
+pair_coeff 1*4 1*4 oxdna2/xstk 47.5 0.575 0.675 0.495 0.655 2.25 0.791592653589793 0.58 1.7 1.0 0.68 1.7 1.0 0.68 1.5 0 0.65 1.7 0.875 0.68 1.7 0.875 0.68
+pair_coeff 5*8 5*8 oxrna2/xstk 59.9626 0.5 0.6 0.42 0.58 2.25 0.505 0.58 1.7 1.266 0.68 1.7 1.266 0.68 1.7 0.309 0.68 1.7 0.309 0.68
+pair_coeff 1*4 5*8 oxdrh2/xstk 44.535 0.575 0.675 0.495 0.655 2.25 0.791592653589793 0.58 1.7 1.0 0.68 1.7 1.0 0.68 1.5 0 0.65 1.7 0.875 0.68 1.7 0.875 0.68
+pair_coeff 1*4 1*4 oxdna2/coaxstk 58.5 0.4 0.6 0.22 0.58 2.0 2.891592653589793 0.65 1.3 0 0.8 0.9 0 0.95 0.9 0 0.95 40.0 3.116592653589793
+pair_coeff 5*8 5*8 oxrna2/coaxstk 80 0.5 0.6 0.42 0.58 2.0 2.592 0.65 1.3 0.151 0.8 0.9 0.685 0.95 0.9 0.685 0.95 2.0 -0.65 2.0 -0.65
+pair_coeff 1*4 5*8 oxdrh2/coaxstk 58.5 0.4 0.6 0.22 0.58 2.0 2.541592653589793 0.65 1.3 0 0.8 0.9 0 0.95 0.9 0 0.95 2.0 -0.65 2.0 -0.65
+pair_coeff 1*4 1*4 oxdna2/dh  ${T} ${rhos} 0.815 half_charged_ends no
+pair_coeff 1*4 1*4 oxdna2/dh  0.1 ${rhos} 0.815 half_charged_ends no
+pair_coeff 1*4 1*4 oxdna2/dh  0.1 0.2 0.815 half_charged_ends no
+pair_coeff 5*8 5*8 oxrna2/dh  ${T} ${rhos} 1.02455 half_charged_ends no
+pair_coeff 5*8 5*8 oxrna2/dh  0.1 ${rhos} 1.02455 half_charged_ends no
+pair_coeff 5*8 5*8 oxrna2/dh  0.1 0.2 1.02455 half_charged_ends no
+pair_coeff 1*4 5*8 oxdrh2/dh  ${T} ${rhos} 1.02455 half_charged_ends no
+pair_coeff 1*4 5*8 oxdrh2/dh  0.1 ${rhos} 1.02455 half_charged_ends no
+pair_coeff 1*4 5*8 oxdrh2/dh  0.1 0.2 1.02455 half_charged_ends no
+
+# NVE ensemble
+fix 1 all nve/asphere
+#fix 2 all langevin ${T} ${T} 0.025 457145 angmom 10
+
+timestep 1e-5
+
+#comm_style tiled
+fix 3 all balance 1000 1.03 shift xyz 10 1.03
+comm_modify cutoff 3.8
+
+compute quat all property/atom quatw quati quatj quatk
+
+compute erot all erotate/asphere
+compute ekin all ke
+compute epot all pe
+variable erot equal c_erot
+variable ekin equal c_ekin
+variable edyn equal c_erot+c_ekin
+variable epot equal c_epot
+variable etot equal c_erot+c_ekin+c_epot
+
+compute ebond all bond
+compute eexcv_dna all pair oxdna2/excv
+compute eexcv_rna all pair oxrna2/excv
+compute estk_dna  all pair oxdna2/stk
+compute estk_rna  all pair oxrna2/stk
+compute ehbond_dna all pair oxdna2/hbond
+compute ehbond_rna all pair oxrna2/hbond
+compute ehbond_drh all pair oxdrh2/hbond
+compute exstk_dna all pair oxdna2/xstk
+compute exstk_rna all pair oxrna2/xstk
+compute exstk_drh all pair oxdrh2/xstk
+compute ecoaxstk_dna all pair oxdna2/coaxstk
+compute ecoaxstk_rna all pair oxrna2/coaxstk
+compute ecoaxstk_drh all pair oxdrh2/coaxstk
+compute edh_dna all pair oxdna2/dh
+compute edh_rna all pair oxrna2/dh
+compute edh_drh all pair oxdrh2/dh
+
+variable ebond equal c_ebond[1]+c_ebond[2]
+variable eexcv equal c_eexcv_dna+c_eexcv_rna
+variable estk equal c_estk_dna+c_estk_rna
+variable ehbond equal c_ehbond_dna+c_ehbond_rna+c_ehbond_drh
+variable exstk equal c_exstk_dna+c_exstk_rna+c_exstk_drh
+variable ecoaxstk equal c_ecoaxstk_dna+c_ecoaxstk_rna+c_ecoaxstk_drh
+variable edh equal c_edh_dna+c_edh_rna+c_edh_drh
+
+#variable ecoaxstk equal c_ecoaxstk
+#variable edh equal c_edh
+
+fix 5 all print ${efreq} "$(step)  ekin = ${ekin} |  erot = ${erot} | edyn = ${edyn} | ebond = ${ebond} | eexcv = ${eexcv} | estk = ${estk} | ehbond = ${ehbond} | exstk = ${exstk} | ecoaxstk = ${ecoaxstk} | edh = ${edh} | epot = ${epot} | etot = ${etot}" screen yes
+fix 5 all print 1000 "$(step)  ekin = ${ekin} |  erot = ${erot} | edyn = ${edyn} | ebond = ${ebond} | eexcv = ${eexcv} | estk = ${estk} | ehbond = ${ehbond} | exstk = ${exstk} | ecoaxstk = ${ecoaxstk} | edh = ${edh} | epot = ${epot} | etot = ${etot}" screen yes
+
+dump out all custom ${ofreq} out.${number}.lammpstrj id mol type x y z ix iy iz vx vy vz c_quat[1] c_quat[2] c_quat[3] c_quat[4] angmomx angmomy angmomz
+dump out all custom 1000 out.${number}.lammpstrj id mol type x y z ix iy iz vx vy vz c_quat[1] c_quat[2] c_quat[3] c_quat[4] angmomx angmomy angmomz
+dump out all custom 1000 out.1.lammpstrj id mol type x y z ix iy iz vx vy vz c_quat[1] c_quat[2] c_quat[3] c_quat[4] angmomx angmomy angmomz
+dump_modify out sort id
+dump_modify out format line "%d %d %d  %22.15le %22.15le %22.15le  %d %d %d  %22.15le %22.15le %22.15le  %22.15le %22.15le %22.15le %22.15le  %22.15le %22.15le %22.15le"
+
+run ${nsteps}
+run 10000
+Parsing normal base pairing
+Parsing normal base pairing
+Parsing normal base pairing
+Generated 0 of 28 mixed pair_coeff terms from geometric mixing rule
+Neighbor list info ...
+  update: every = 1 steps, delay = 0 steps, check = yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 5.6389877
+  ghost atom cutoff = 5.6389877
+  binsize = 2.8194939, bins = 15 15 15
+  16 neighbor lists, perpetual/occasional/extra = 16 0 0
+  (1) pair oxdna2/excv, perpetual, skip from (16)
+      attributes: half, newton on
+      pair build: skip
+      stencil: none
+      bin: none
+  (2) pair oxrna2/excv, perpetual, skip from (16)
+      attributes: half, newton on
+      pair build: skip
+      stencil: none
+      bin: none
+  (3) pair oxdrh2/excv, perpetual, skip from (16)
+      attributes: half, newton on
+      pair build: skip
+      stencil: none
+      bin: none
+  (4) pair oxdna2/hbond, perpetual, skip from (16)
+      attributes: half, newton on
+      pair build: skip
+      stencil: none
+      bin: none
+  (5) pair oxrna2/hbond, perpetual, skip from (16)
+      attributes: half, newton on
+      pair build: skip
+      stencil: none
+      bin: none
+  (6) pair oxdrh2/hbond, perpetual, skip from (16)
+      attributes: half, newton on
+      pair build: skip
+      stencil: none
+      bin: none
+  (7) pair oxdna2/xstk, perpetual, copy from (1)
+      attributes: half, newton on
+      pair build: copy
+      stencil: none
+      bin: none
+  (8) pair oxrna2/xstk, perpetual, copy from (2)
+      attributes: half, newton on
+      pair build: copy
+      stencil: none
+      bin: none
+  (9) pair oxdrh2/xstk, perpetual, copy from (3)
+      attributes: half, newton on
+      pair build: copy
+      stencil: none
+      bin: none
+  (10) pair oxdna2/coaxstk, perpetual, copy from (1)
+      attributes: half, newton on
+      pair build: copy
+      stencil: none
+      bin: none
+  (11) pair oxrna2/coaxstk, perpetual, copy from (2)
+      attributes: half, newton on
+      pair build: copy
+      stencil: none
+      bin: none
+  (12) pair oxdrh2/coaxstk, perpetual, copy from (3)
+      attributes: half, newton on
+      pair build: copy
+      stencil: none
+      bin: none
+  (13) pair oxdna2/dh, perpetual, copy from (1)
+      attributes: half, newton on
+      pair build: copy
+      stencil: none
+      bin: none
+  (14) pair oxrna2/dh, perpetual, copy from (2)
+      attributes: half, newton on
+      pair build: copy
+      stencil: none
+      bin: none
+  (15) pair oxdrh2/dh, perpetual, copy from (3)
+      attributes: half, newton on
+      pair build: copy
+      stencil: none
+      bin: none
+  (16) neighbor class addition, perpetual
+      attributes: half, newton on
+      pair build: half/bin/newton
+      stencil: half/bin/3d
+      bin: standard
+WARNING: Communication cutoff adjusted to 5.638987723814633 (src/comm.cpp:715)
+0  ekin = 2.44664750766772 |  erot = 2.4804955419922 | edyn = 4.92714304965992 | ebond = 0.163653855928124 | eexcv = 0 | estk = -15.6019697269365 | ehbond = -8.12962466204903 | exstk = -1.75814015037264 | ecoaxstk = -1.08180527940502 | edh = 0.48890385364558 | epot = -25.9189821091895 | etot = -20.9918390595296
+Per MPI rank memory allocation (min/avg/max) = 14.54 | 14.54 | 14.54 Mbytes
+   Step          Temp          E_pair         E_mol          TotEng         Press          Volume    
+         0   0.10873989    -1.6301647      0.010228366   -1.4670209      1.1953894e-05  64000        
+1000  ekin = 2.37300581599755 |  erot = 2.41233301659751 | edyn = 4.78533883259506 | ebond = 0.16340709738525 | eexcv = 0 | estk = -15.5959442311905 | ehbond = -8.01756006707529 | exstk = -1.73117127987751 | ecoaxstk = -1.08517584302862 | edh = 0.489266432924243 | epot = -25.7771778908624 | etot = -20.9918390582674
+2000  ekin = 2.2781918087629 |  erot = 2.30522359382204 | edyn = 4.58341540258493 | ebond = 0.166006038446185 | eexcv = 0 | estk = -15.5770158995534 | ehbond = -7.86959571992455 | exstk = -1.69830311380779 | ecoaxstk = -1.08602814748953 | edh = 0.489682383205404 | epot = -25.5752544591237 | etot = -20.9918390565388
+3000  ekin = 2.17158719451539 |  erot = 2.17555497536535 | edyn = 4.34714216988074 | ebond = 0.17134221139105 | eexcv = 0 | estk = -15.5491324130676 | ehbond = -7.70465415219806 | exstk = -1.6616410634876 | ecoaxstk = -1.08503853195924 | edh = 0.490142724717216 | epot = -25.3389812246042 | etot = -20.9918390547235
+4000  ekin = 2.06294379982387 |  erot = 2.04086404713127 | edyn = 4.10380784695514 | ebond = 0.179175231000983 | eexcv = 0 | estk = -15.5164181995052 | ehbond = -7.54263412314758 | exstk = -1.62354617505177 | ecoaxstk = -1.08286114275574 | edh = 0.490637509425426 | epot = -25.0956469000339 | etot = -20.9918390530787
+5000  ekin = 1.96169217030325 |  erot = 1.91685402411424 | edyn = 3.8785461944175 | ebond = 0.189151281572459 | eexcv = 0 | estk = -15.4823971389158 | ehbond = -7.40049049447582 | exstk = -1.58775622610131 | ecoaxstk = -1.08004900779148 | edh = 0.491156339302816 | epot = -24.8703852464091 | etot = -20.9918390519916
+6000  ekin = 1.87444519810709 |  erot = 1.81389234555189 | edyn = 3.68833754365897 | ebond = 0.200827774756938 | eexcv = 0 | estk = -15.4493785933644 | ehbond = -7.28956617644603 | exstk = -1.55673823465892 | ecoaxstk = -1.07700979249948 | edh = 0.49168842697343 | epot = -24.6801765952385 | etot = -20.9918390515795
+7000  ekin = 1.80351191253161 |  erot = 1.73605275420432 | edyn = 3.53956466673593 | ebond = 0.213701257883471 | eexcv = 0 | estk = -15.418204539431 | ehbond = -7.21462287348217 | exstk = -1.53049892590321 | ecoaxstk = -1.07400137522773 | edh = 0.49222273773044 | epot = -24.5314037184302 | etot = -20.9918390516943
+8000  ekin = 1.74842313671012 |  erot = 1.68193799070977 | edyn = 3.43036112741988 | ebond = 0.227235524676584 | eexcv = 0 | estk = -15.3883290456396 | ehbond = -7.17420559315729 | exstk = -1.50850527885827 | ecoaxstk = -1.07114429056448 | edh = 0.492748503895484 | epot = -24.4222001796476 | etot = -20.9918390522277
+9000  ekin = 1.70664203439207 |  erot = 1.64574477032731 | edyn = 3.35238680471938 | ebond = 0.240888958551756 | eexcv = 0 | estk = -15.3581566090426 | ehbond = -7.16181919782277 | exstk = -1.48994338661653 | ecoaxstk = -1.06845079441965 | edh = 0.493255171609547 | epot = -24.3442258577403 | etot = -20.9918390530209
+10000  ekin = 1.67435211005815 |  erot = 1.61893874836905 | edyn = 3.2932908584272 | ebond = 0.254143463025194 | eexcv = 0 | estk = -15.3255797183812 | ehbond = -7.16771600562199 | exstk = -1.47384488360014 | ecoaxstk = -1.06586510868231 | edh = 0.493732340950834 | epot = -24.2851299123096 | etot = -20.9918390538824
+     10000   0.074415649   -1.5337046      0.015883966   -1.4131736      7.789843e-05   64000        
+Loop time of 0.092866 on 1 procs for 10000 steps with 16 atoms
+
+Performance: 93037.280 tau/day, 107682.036 timesteps/s, 1.723 Matom-step/s
+99.7% CPU use with 1 MPI tasks x 1 OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 0.075751   | 0.075751   | 0.075751   |   0.0 | 81.57
+Bond    | 0.00381    | 0.00381    | 0.00381    |   0.0 |  4.10
+Neigh   | 4.9e-05    | 4.9e-05    | 4.9e-05    |   0.0 |  0.05
+Comm    | 0.000959   | 0.000959   | 0.000959   |   0.0 |  1.03
+Output  | 0.000682   | 0.000682   | 0.000682   |   0.0 |  0.73
+Modify  | 0.010671   | 0.010671   | 0.010671   |   0.0 | 11.49
+Other   |            | 0.000944   |            |       |  1.02
+
+Nlocal:             16 ave          16 max          16 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Nghost:              0 ave           0 max           0 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Neighs:              0 ave           0 max           0 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+
+Total # of neighbors = 0
+Ave neighs/atom = 0
+Ave special neighs/atom = 3.25
+Neighbor list builds = 10
+Dangerous builds = 0
+
+#write_data last_config.${number}.* nocoeff
+#write_restart last_config.${number}.*
+Total wall time: 0:00:00
