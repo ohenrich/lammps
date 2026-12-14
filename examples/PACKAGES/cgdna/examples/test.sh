@@ -1369,6 +1369,112 @@ if [ $# -eq 1 ] && [ $1 = run ]; then
   ' 2>&1 | tee -a $EXDIR/test.log
 
   ######################################################
+  printf '\n# Running oxDRH2 duplex4 NVE test\n' | tee -a $EXDIR/test.log
+  cd $EXDIR/oxDRH2/duplex4
+  mkdir test
+  cd test
+  cp $BUILDDIR/lmp_mpi .
+  cp ../in.duplex4 .
+  cp ../data.duplex4 .
+
+  ### 1 MPI-task ###
+  mpirun -np 1 ./lmp_mpi -in in.duplex4 > /dev/null
+  mv log.lammps log.$DATE.duplex4.g++.1
+  grep -e '[0-9]  ekin' log.$DATE.duplex4.g++.1 > e_test.1.dat
+  grep -e '[0-9]  ekin' ../log*1 > e_ref.1.dat
+
+  paste e_ref.1.dat e_test.1.dat |
+
+  awk -v tol="$REL_TOL_NVE" '
+    failed == 0 {
+      diff = ($4-$52)/$4
+      if (diff < 0) diff = -diff
+      if (diff > tol) {
+        printf "# Line %d: %g vs %g (relative difference = %g > %g)\n", NR, $4, $52, diff, tol
+        printf "# 1 MPI-task FAILED\n"
+        failed = 1
+        exit 1
+      }
+      diff = ($8-$56)/$8
+      if (diff < 0) diff = -diff
+      if (diff > tol) {
+        printf "# Line %d: %g vs %g (relative difference = %g > %g)\n", NR, $8, $56, diff, tol
+        printf "# 1 MPI-task FAILED\n"
+        failed = 1
+        exit 1
+      }
+      diff = ($44-$92)/$44
+      if (diff < 0) diff = -diff
+      if (diff > tol) {
+        printf "# Line %d: %g vs %g (relative difference = %g > %g)\n", NR, $44, $92, diff, tol
+        printf "# 1 MPI-task FAILED\n"
+        failed = 1
+        exit 1
+      }
+      diff = ($48-$96)/$48
+      if (diff < 0) diff = -diff
+      if (diff > tol) {
+        printf "# Line %d: %g vs %g (relative difference = %g > %g)\n", NR, $48, $96, diff, tol
+        printf "# 1 MPI-task FAILED\n"
+        failed = 1
+        exit 1
+      }
+    }
+    END {
+      if (failed == 0) print "# 1 MPI-task passed"
+    }
+  ' 2>&1 | tee -a $EXDIR/test.log
+
+  ### 4 MPI-tasks ###
+  mpirun -np 4 ./lmp_mpi -in in.duplex4 > /dev/null
+  mv log.lammps log.$DATE.duplex4.g++.4
+  grep -e '[0-9]  ekin' log.$DATE.duplex4.g++.4 > e_test.4.dat
+  grep -e '[0-9]  ekin' ../log*4 > e_ref.4.dat
+
+  paste e_ref.4.dat e_test.4.dat |
+
+  awk -v tol="$REL_TOL_NVE" '
+    failed == 0 {
+      diff = ($4-$52)/$4
+      if (diff < 0) diff = -diff
+      if (diff > tol) {
+        printf "# Line %d: %g vs %g (relative difference = %g > %g)\n", NR, $4, $52, diff, tol
+        printf "# 1 MPI-task FAILED\n"
+        failed = 1
+        exit 1
+      }
+      diff = ($8-$56)/$8
+      if (diff < 0) diff = -diff
+      if (diff > tol) {
+        printf "# Line %d: %g vs %g (relative difference = %g > %g)\n", NR, $8, $56, diff, tol
+        printf "# 1 MPI-task FAILED\n"
+        failed = 1
+        exit 1
+      }
+      diff = ($44-$92)/$44
+      if (diff < 0) diff = -diff
+      if (diff > tol) {
+        printf "# Line %d: %g vs %g (relative difference = %g > %g)\n", NR, $44, $92, diff, tol
+        printf "# 1 MPI-task FAILED\n"
+        failed = 1
+        exit 1
+      }
+      diff = ($48-$96)/$48
+      if (diff < 0) diff = -diff
+      if (diff > tol) {
+        printf "# Line %d: %g vs %g (relative difference = %g > %g)\n", NR, $48, $96, diff, tol
+        printf "# 1 MPI-task FAILED\n"
+        failed = 1
+        exit 1
+      }
+    }
+    END {
+      if (failed == 0) print "# 4 MPI-tasks passed"
+    }
+  ' 2>&1 | tee -a $EXDIR/test.log
+
+
+  ######################################################
   printf '\n# Running oxDNA3 NVT and unique base pairing test\n' | tee -a $EXDIR/test.log
   cd $EXDIR/oxDNA3/unique_bp
   mkdir test
