@@ -1498,8 +1498,8 @@ if [ $# -eq 1 ] && [ $1 = run ]; then
 
   avg_edyn_test=$(awk '{sum += $2; n++} END {if (n > 0) print sum / n}' edyn_test.8.dat)
   avg_edyn_ref=$(awk '{sum += $2; n++} END {if (n > 0) print sum / n}' edyn_ref.8.dat)
-  avg_ehbond_test=$(awk 'NR > 2000 {sum += $2; n++} END {if (n > 0) print sum / n}' ehbond_test.8.dat) 
-  avg_ehbond_ref=$(awk 'NR > 2000 {sum += $2; n++} END {if (n > 0) print sum / n}' ehbond_ref.8.dat)
+  avg_ehbond_test=$(awk 'NR > 3000 {sum += $2; n++} END {if (n > 0) print sum / n}' ehbond_test.8.dat) 
+  avg_ehbond_ref=$(awk 'NR > 3000 {sum += $2; n++} END {if (n > 0) print sum / n}' ehbond_ref.8.dat)
 
   tol=$REL_TOL_NVT
 
@@ -1564,6 +1564,7 @@ elif [ $# -eq 1 ] && [ $1 = clean ]; then
   rm -rf $EXDIR/oxDNA3/unique_bp/test
   rm -rf $EXDIR/oxRNA2/duplex2/test
   rm -rf $EXDIR/oxRNA2/potential_file/test
+  rm -rf $EXDIR/oxDRH2/duplex4/test
   rm -rf $EXDIR/test.log
 
   echo '# Deleting build directory'
