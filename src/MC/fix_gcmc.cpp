@@ -31,6 +31,7 @@
 #include "force.h"
 #include "group.h"
 #include "improper.h"
+#include "irregular.h"
 #include "kspace.h"
 #include "math_const.h"
 #include "math_extra.h"
@@ -74,9 +75,9 @@ FixGCMC::FixGCMC(LAMMPS *lmp, int narg, char **arg) :
     Fix(lmp, narg, arg), region(nullptr), idregion(nullptr), full_flag(false),
     groupstrings(nullptr), grouptypestrings(nullptr), grouptypebits(nullptr), grouptypes(nullptr),
     sublo(nullptr), subhi(nullptr), local_gas_list(nullptr), cutsq(nullptr), molcoords(nullptr),
-    molq(nullptr), molimage(nullptr), pair(nullptr), random_equal(nullptr),
+    molq(nullptr), molimage(nullptr), moltags(nullptr), pair(nullptr), random_equal(nullptr),
     random_unequal(nullptr), model_atom(nullptr), onemols(nullptr), fixrigid(nullptr),
-    fixshake(nullptr), idrigid(nullptr), idshake(nullptr), c_pe(nullptr)
+    fixshake(nullptr), idrigid(nullptr), idshake(nullptr), c_pe(nullptr), irregular(nullptr)
 {
   if (narg < 11) utils::missing_cmd_args(FLERR, "fix gcmc", error);
 
@@ -127,6 +128,7 @@ FixGCMC::FixGCMC(LAMMPS *lmp, int narg, char **arg) :
   // random number generator, not the same for all procs
 
   random_unequal = new RanPark(lmp, seed);
+  random_unequal->reset_rank(seed, comm->me);
 
   // error checks on region and its extent being inside simulation box
 
@@ -275,20 +277,28 @@ void FixGCMC::options(int narg, char **arg)
   overlap_flag = 0;
   min_ngas = -1;
   max_ngas = INT_MAX;
+  molindex = 0;
+  molindex_flag = 0;
 
   int iarg = 0;
   while (iarg < narg) {
     if (strcmp(arg[iarg], "mol") == 0) {
       if (iarg + 2 > narg) utils::missing_cmd_args(FLERR, "fix gcmc", error);
-      imol = atom->find_molecule(arg[iarg + 1]);
-      if (imol == -1)
+      imol_base = atom->find_molecule(arg[iarg + 1]);
+      if (imol_base == -1)
         error->all(FLERR, iarg + 1, "Molecule template ID {} for fix gcmc does not exist",
                    arg[iarg + 1]);
-      if ((atom->molecules[imol]->nset > 1) && (comm->me == 0))
-        error->warning(FLERR, "Molecule template for fix gcmc has multiple molecules");
       exchmode = EXCHMOL;
       onemols = atom->molecules;
-      nmol = onemols[imol]->nset;
+      nmol = onemols[imol_base]->nset;
+      iarg += 2;
+    } else if (strcmp(arg[iarg], "molindex") == 0) {
+      if (iarg + 2 > narg) utils::missing_cmd_args(FLERR, "fix gcmc molindex", error);
+      // molindex is 1-based in the input and 0-based internally
+      molindex = utils::inumeric(FLERR, arg[iarg + 1], false, lmp) - 1;
+      if (molindex < 0)
+        error->all(FLERR, iarg + 1, "Fix gcmc molindex value {} must be >= 1", arg[iarg + 1]);
+      molindex_flag = 1;
       iarg += 2;
     } else if (strcmp(arg[iarg], "mcmoves") == 0) {
       if (iarg + 4 > narg) utils::missing_cmd_args(FLERR, "fix gcmc mcmoves", error);
@@ -390,6 +400,21 @@ void FixGCMC::options(int narg, char **arg)
       error->all(FLERR, iarg, "Unknown fix gcmc keyword {}", arg[iarg]);
     }
   }
+
+  // select the molecule to be inserted from the molecule template
+
+  if (exchmode == EXCHMOL) {
+    if (molindex >= nmol)
+      error->all(FLERR, "Fix gcmc molindex {} is larger than the number of molecules ({}) "
+                 "in molecule template {}", molindex + 1, nmol, onemols[imol_base]->id);
+    imol = imol_base + molindex;
+    if ((nmol > 1) && !molindex_flag && (comm->me == 0))
+      error->warning(FLERR, "Molecule template {} for fix gcmc has multiple molecules; "
+                     "inserting the first one (use the molindex keyword to select another)",
+                     onemols[imol_base]->id);
+  } else if (molindex_flag) {
+    error->all(FLERR, "Fix gcmc molindex keyword requires using the mol keyword");
+  }
 }
 
 /* ---------------------------------------------------------------------- */
@@ -404,6 +429,8 @@ FixGCMC::~FixGCMC()
   memory->destroy(molcoords);
   memory->destroy(molq);
   memory->destroy(molimage);
+  memory->destroy(moltags);
+  delete irregular;
 
   delete[] idrigid;
   delete[] idshake;
@@ -580,7 +607,7 @@ void FixGCMC::init()
     int *mask = atom->mask;
     int flag = 0;
     for (int i = 0; i < atom->nlocal; i++)
-      if (mask[i] == groupbit)
+      if (mask[i] & groupbit)
         if (molecule[i] == 0) flag = 1;
     int flagall;
     MPI_Allreduce(&flag,&flagall,1,MPI_INT,MPI_SUM,world);
@@ -594,26 +621,28 @@ void FixGCMC::init()
       error->all(FLERR, "Fix gcmc molecule command requires that atoms have molecule attributes");
 
   // if rigidflag defined, check for rigid/small fix
-  // its molecule template must be same as this one
+  // its molecule template must be same as this one,
+  // so that molindex refers to the same molecule in both fixes
 
   fixrigid = nullptr;
   if (rigidflag) {
     fixrigid = modify->get_fix_by_id(idrigid);
     if (!fixrigid) error->all(FLERR,"Fix gcmc rigid fix ID {} does not exist", idrigid);
     int tmp;
-    if (&onemols[imol] != (Molecule **) fixrigid->extract("onemol",tmp))
+    if (&onemols[imol_base] != (Molecule **) fixrigid->extract("onemol",tmp))
       error->all(FLERR, "Fix gcmc and fix rigid/small not using same molecule template ID");
   }
 
   // if shakeflag defined, check for SHAKE fix
-  // its molecule template must be same as this one
+  // its molecule template must be same as this one,
+  // so that molindex refers to the same molecule in both fixes
 
   fixshake = nullptr;
   if (shakeflag) {
     fixshake = modify->get_fix_by_id(idshake);
     if (!fixshake) error->all(FLERR,"Fix gcmc shake fix ID {} does not exist", idshake);
     int tmp;
-    if (&onemols[imol] != (Molecule **) fixshake->extract("onemol",tmp))
+    if (&onemols[imol_base] != (Molecule **) fixshake->extract("onemol",tmp))
       error->all(FLERR,"Fix gcmc and fix shake not using same molecule template ID");
   }
 
@@ -663,6 +692,7 @@ void FixGCMC::init()
 
   if (exchmode == EXCHMOL || movemode == MOVEMOL) {
 
+    onemols[imol]->compute_center();
     onemols[imol]->compute_mass();
     onemols[imol]->compute_com();
     gas_mass = onemols[imol]->masstotal;
@@ -671,6 +701,12 @@ void FixGCMC::init()
       onemols[imol]->x[i][1] -= onemols[imol]->com[1];
       onemols[imol]->x[i][2] -= onemols[imol]->com[2];
     }
+
+    // keep the geometric center consistent with the shifted coordinates
+
+    onemols[imol]->center[0] -= onemols[imol]->com[0];
+    onemols[imol]->center[1] -= onemols[imol]->com[1];
+    onemols[imol]->center[2] -= onemols[imol]->com[2];
     onemols[imol]->com[0] = 0;
     onemols[imol]->com[1] = 0;
     onemols[imol]->com[2] = 0;
@@ -689,7 +725,7 @@ void FixGCMC::init()
 
     int flag = 0;
     for (int i = 0; i < atom->nlocal; i++)
-      if ((mask[i] == groupbit) && (mask[i] && firstgroupbit)) flag = 1;
+      if ((mask[i] & groupbit) && (mask[i] & firstgroupbit)) flag = 1;
 
     int flagall;
     MPI_Allreduce(&flag,&flagall,1,MPI_INT,MPI_SUM,world);
@@ -745,14 +781,30 @@ void FixGCMC::init()
     }
   }
 
-  // current implementation is broken using
-  // full_flag and translation/rotation of molecules
-  // on more than one processor.
+  // full energy moves let comm->exchange() move atoms only to adjacent
+  // processors, so atoms displaced farther by a trial move are migrated
+  // with an irregular communication
 
-  if (full_flag && movemode == MOVEMOL && comm->nprocs > 1)
-    error->all(FLERR,"fix gcmc does currently not support full_energy "
-               "option with molecule MC moves on more than 1 MPI process.");
+  delete irregular;
+  irregular = nullptr;
+  if (full_flag && (comm->nprocs > 1)) irregular = new Irregular(lmp);
 
+  // without full energy, the trial energy of a translated atom or molecule
+  // is computed from the owned and ghost atoms of its processor.  they cover
+  // all interactions only if the displacement stays within the ghost atom
+  // cutoff minus the pair cutoff (comm->setup() uses the larger of the
+  // neighbor cutoff and the cutoff set with comm_modify)
+
+  if (!full_flag && force->pair && (nmcmoves > 0) && ((patomtrans > 0.0) || (pmoltrans > 0.0))) {
+    double skin = neighbor->skin;
+    if ((comm->mode == Comm::SINGLE) && (comm->cutghostuser > force->pair->cutforce + skin))
+      skin = comm->cutghostuser - force->pair->cutforce;
+    if ((displace > skin) && (comm->me == 0))
+      error->warning(FLERR,"Fix gcmc displace value {} is larger than the ghost atom cutoff "
+                     "minus the pair cutoff {}, so translations can miss interactions; "
+                     "increase the neighbor skin, use comm_modify cutoff, or use full_energy",
+                     displace, skin);
+  }
 }
 
 /* ----------------------------------------------------------------------
@@ -768,6 +820,14 @@ void FixGCMC::pre_exchange()
   if (next_reneighbor != update->ntimestep) return;
 
   mc_active = 1;
+
+  if (triclinic) domain->x2lamda(atom->nlocal);
+  domain->pbc();
+  if (domain->box_change) {
+    domain->reset_box();
+    comm->setup();
+    if (neighbor->style) neighbor->setup_bins();
+  }
 
   xlo = domain->boxlo[0];
   xhi = domain->boxhi[0];
@@ -786,8 +846,6 @@ void FixGCMC::pre_exchange()
   if (region) volume = region_volume;
   else volume = domain->xprd * domain->yprd * domain->zprd;
 
-  if (triclinic) domain->x2lamda(atom->nlocal);
-  domain->pbc();
   comm->exchange();
   atom->nghost = 0;
   comm->borders();
@@ -817,12 +875,7 @@ void FixGCMC::pre_exchange()
         }
       }
     }
-    if (triclinic) domain->x2lamda(atom->nlocal);
-    domain->pbc();
-    comm->exchange();
-    atom->nghost = 0;
-    comm->borders();
-    if (triclinic) domain->lamda2x(atom->nlocal+atom->nghost);
+    migrate_atoms();
 
   } else {
 
@@ -1080,6 +1133,7 @@ void FixGCMC::attempt_atomic_insertion()
       atom->v[m][1] = random_unequal->gaussian()*sigma;
       atom->v[m][2] = random_unequal->gaussian()*sigma;
       random_unequal->gaussian(); // this ensures exact restart
+      if (charge_flag) atom->q[m] = charge;
       modify->create_attribute(m);
 
       success = 1;
@@ -1286,6 +1340,16 @@ void FixGCMC::attempt_molecule_rotation()
       domain->remap(xtmp);
       if (!domain->inside(xtmp))
         error->one(FLERR,"Fix gcmc put atom outside box");
+
+      // the trial energy is computed next to the current position of
+      // the atom, where this processor has its ghost atoms.  the wrapped
+      // position may lie in the subdomain of another processor.
+
+      double xold[3];
+      domain->unmap(x[i],image[i],xold);
+      xtmp[0] = x[i][0] + molcoords[n][0] - xold[0];
+      xtmp[1] = x[i][1] + molcoords[n][1] - xold[1];
+      xtmp[2] = x[i][2] + molcoords[n][2] - xold[2];
       energy_after += energy(i,atom->type[i],rotation_molecule,xtmp);
       n++;
     }
@@ -1527,13 +1591,18 @@ void FixGCMC::attempt_molecule_insertion()
 
     // FixRigidSmall::set_molecule stores rigid body attributes
     // FixShake::set_molecule stores shake info for molecule
+    // set_molecule() expects the position of the geometric center of the
+    // inserted molecule, but the molecule was placed by its center of mass
 
-    for (int submol = 0; submol < nmol; ++submol) {
-      if (rigidflag)
-        fixrigid->set_molecule(nlocalprev,maxtag_all,submol,com_coord,vnew,quat);
-      else if (shakeflag)
-        fixshake->set_molecule(nlocalprev,maxtag_all,submol,com_coord,vnew,quat);
-    }
+    double xgeom[3];
+    MathExtra::matvec(rotmat,onemols[imol]->center,xgeom);
+    MathExtra::add3(xgeom,com_coord,xgeom);
+
+    if (rigidflag)
+      fixrigid->set_molecule(nlocalprev,maxtag_all,molindex,xgeom,vnew,quat);
+    else if (shakeflag)
+      fixshake->set_molecule(nlocalprev,maxtag_all,molindex,xgeom,vnew,quat);
+
     atom->natoms += natoms_per_molecule;
     if (atom->natoms < 0)
       error->all(FLERR,"Too many total atoms");
@@ -2037,6 +2106,7 @@ void FixGCMC::attempt_molecule_rotation_full()
       molcoords[n][1] = x[i][1];
       molcoords[n][2] = x[i][2];
       molimage[n] = image[i];
+      moltags[n] = atom->tag[i];
       double xtmp[3];
       domain->unmap(x[i],image[i],xtmp);
       xtmp[0] -= com[0];
@@ -2063,17 +2133,40 @@ void FixGCMC::attempt_molecule_rotation_full()
     energy_stored = energy_after;
   } else {
     energy_stored = energy_before;
+
+    // energy_full() may have moved atoms of the molecule to other
+    // processors and reordered the local atoms, so the saved coordinates
+    // and image flags are shared by all processors and restored by atom ID.
+    // each processor places its values at an offset from a prefix sum.
+
+    int nsend = n;
+    int offset = 0, ntotal = 0;
+    MPI_Scan(&nsend,&offset,1,MPI_INT,MPI_SUM,world);
+    offset -= nsend;
+    MPI_Allreduce(&nsend,&ntotal,1,MPI_INT,MPI_SUM,world);
+    std::vector<tagint> tagmine(ntotal,0), tagall(ntotal,0);
+    std::vector<imageint> imagemine(ntotal,0), imageall(ntotal,0);
+    std::vector<double> xmine(3*ntotal,0.0), xall(3*ntotal,0.0);
+    for (int k = 0; k < nsend; k++) {
+      tagmine[offset+k] = moltags[k];
+      imagemine[offset+k] = molimage[k];
+      xmine[3*(offset+k)] = molcoords[k][0];
+      xmine[3*(offset+k)+1] = molcoords[k][1];
+      xmine[3*(offset+k)+2] = molcoords[k][2];
+    }
+    MPI_Allreduce(tagmine.data(),tagall.data(),ntotal,MPI_LMP_TAGINT,MPI_SUM,world);
+    MPI_Allreduce(imagemine.data(),imageall.data(),ntotal,MPI_LMP_IMAGEINT,MPI_SUM,world);
+    MPI_Allreduce(xmine.data(),xall.data(),3*ntotal,MPI_DOUBLE,MPI_SUM,world);
+
     x = atom->x;
     image = atom->image;
-    mask = atom->mask;
-    int n = 0;
-    for (int i = 0; i < atom->nlocal; i++) {
-      if (mask[i] & molecule_group_bit) {
-        x[i][0] = molcoords[n][0];
-        x[i][1] = molcoords[n][1];
-        x[i][2] = molcoords[n][2];
-        image[i] = molimage[n];
-        n++;
+    for (int k = 0; k < ntotal; k++) {
+      int i = local_index(tagall[k]);
+      if (i >= 0) {
+        x[i][0] = xall[3*k];
+        x[i][1] = xall[3*k+1];
+        x[i][2] = xall[3*k+2];
+        image[i] = imageall[k];
       }
     }
   }
@@ -2329,13 +2422,18 @@ void FixGCMC::attempt_molecule_insertion_full()
 
   // FixRigidSmall::set_molecule stores rigid body attributes
   // FixShake::set_molecule stores shake info for molecule
+  // set_molecule() expects the position of the geometric center of the
+  // inserted molecule, but the molecule was placed by its center of mass
 
-  for (int submol = 0; submol < nmol; ++submol) {
-    if (rigidflag)
-      fixrigid->set_molecule(nlocalprev,maxtag_all,submol,com_coord,vnew,quat);
-    else if (shakeflag)
-      fixshake->set_molecule(nlocalprev,maxtag_all,submol,com_coord,vnew,quat);
-  }
+  double xgeom[3];
+  MathExtra::matvec(rotmat,onemols[imol]->center,xgeom);
+  MathExtra::add3(xgeom,com_coord,xgeom);
+
+  if (rigidflag)
+    fixrigid->set_molecule(nlocalprev,maxtag_all,molindex,xgeom,vnew,quat);
+  else if (shakeflag)
+    fixshake->set_molecule(nlocalprev,maxtag_all,molindex,xgeom,vnew,quat);
+
   atom->natoms += natoms_per_molecule;
   if (atom->natoms < 0)
     error->all(FLERR,"Too many total atoms");
@@ -2453,6 +2551,23 @@ double FixGCMC::molecule_energy(tagint gas_molecule_id)
 }
 
 /* ----------------------------------------------------------------------
+   move atoms to their owning processors and rebuild the ghost atoms.
+   a full energy trial move or its reversal can displace atoms by more
+   than one subdomain, which comm->exchange() alone cannot handle.
+------------------------------------------------------------------------- */
+
+void FixGCMC::migrate_atoms()
+{
+  if (triclinic) domain->x2lamda(atom->nlocal);
+  domain->pbc();
+  if (irregular && irregular->migrate_check()) irregular->migrate_atoms();
+  comm->exchange();
+  atom->nghost = 0;
+  comm->borders();
+  if (triclinic) domain->lamda2x(atom->nlocal+atom->nghost);
+}
+
+/* ----------------------------------------------------------------------
    compute system potential energy
 ------------------------------------------------------------------------- */
 
@@ -2460,13 +2575,8 @@ double FixGCMC::energy_full()
 {
   int imolecule;
 
-  if (triclinic) domain->x2lamda(atom->nlocal);
-  domain->pbc();
-  comm->exchange();
-  atom->nghost = 0;
-  comm->borders();
-  if (triclinic) domain->lamda2x(atom->nlocal+atom->nghost);
-  if (modify->n_pre_neighbor) modify->pre_neighbor();
+  migrate_atoms();
+  if (modify->has_fixes(FixConst::PRE_NEIGHBOR)) modify->pre_neighbor();
   neighbor->build(1);
 
   // flag that we only need to compute the global energy
@@ -2512,7 +2622,7 @@ double FixGCMC::energy_full()
   size_t nbytes = sizeof(double) * (atom->nlocal + atom->nghost);
   if (nbytes) memset(&atom->f[0][0],0,3*nbytes);
 
-  if (modify->n_pre_force) modify->pre_force(vflag);
+  if (modify->has_fixes(FixConst::PRE_FORCE)) modify->pre_force(vflag);
 
   if (force->pair) force->pair->compute(eflag,vflag);
 
@@ -2525,7 +2635,7 @@ double FixGCMC::energy_full()
 
   if (force->kspace) force->kspace->compute(eflag,vflag);
 
-  if (modify->n_post_force_any) modify->post_force(vflag);
+  if (modify->has_fixes(FixConst::POST_FORCE_ANY)) modify->post_force(vflag);
 
   // NOTE: all fixes with energy_global_flag set and which
   //   operate at pre_force() or post_force()
@@ -2817,12 +2927,16 @@ void FixGCMC::restart(char *buf)
     error->all(FLERR,"Must not reset timestep when restarting fix gcmc");
 
   // read stored state of RNG unique to this process
-  // if nprocs changed, use state of proc 0
+  // if nprocs changed, derive a unique state from the state of proc 0
 
   auto nlocalvals = (int) list[n++];
-  if (nlocalvals == comm->nprocs) n += comm->me;
-  seed = static_cast<int>(list[n]);
-  random_unequal->reset(seed);
+  if (nlocalvals == comm->nprocs) {
+    seed = static_cast<int>(list[n + comm->me]);
+    random_unequal->reset(seed);
+  } else {
+    seed = static_cast<int>(list[n]);
+    random_unequal->reset_rank(seed, comm->me);
+  }
 }
 
 void FixGCMC::grow_molecule_arrays(int nmolatoms) {
@@ -2830,6 +2944,7 @@ void FixGCMC::grow_molecule_arrays(int nmolatoms) {
     molcoords = memory->grow(molcoords,nmaxmolatoms,3,"gcmc:molcoords");
     molq = memory->grow(molq,nmaxmolatoms,"gcmc:molq");
     molimage = memory->grow(molimage,nmaxmolatoms,"gcmc:molimage");
+    moltags = memory->grow(moltags,nmaxmolatoms,"gcmc:moltags");
 }
 
 
