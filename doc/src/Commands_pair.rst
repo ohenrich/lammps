@@ -264,7 +264,7 @@ parenthesis: g = GPU, i = INTEL, k = KOKKOS, o = OPENMP, t = OPT.
    * :doc:`oxdrh2/xstk <pair_oxdrh2>`
    * :doc:`oxdrh2/coaxstk <pair_oxdrh2>`
    * :doc:`oxdrh2/dh <pair_oxdrh2>`
-   * :doc:`pace (k) <pair_pace>`
+   * :doc:`pace (ko) <pair_pace>`
    * :doc:`pace/extrapolation (k) <pair_pace>`
    * :doc:`pace/apip <pair_pace_apip>`
    * :doc:`pace/fast/apip <pair_pace_apip>`
